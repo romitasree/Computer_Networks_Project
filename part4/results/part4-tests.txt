@@ -1,0 +1,17 @@
+..........s...Upload rejected from ('127.0.0.1', 51166): Chunk must contain 1 through 1024 bytes
+Upload rejected from ('127.0.0.1', 51168): Chunk must contain 1 through 1024 bytes
+Upload rejected from ('127.0.0.1', 51182): Invalid chunk request
+Upload rejected from ('127.0.0.1', 51190): File is not shared
+Upload rejected from ('127.0.0.1', 51198): Filename must be a basename
+Upload rejected from ('127.0.0.1', 51208): Chunk must contain 1 through 1024 bytes
+Upload rejected from ('127.0.0.1', 51216): Invalid chunk request
+..Upload rejected from ('127.0.0.1', 41694): Seed changed; remove/re-register it before serving
+..Upload rejected from ('127.0.0.1', 40960): Requested bytes are not completed
+..Tracker operation for sample.bin failed; retry next interval: temporary tracker outage
+Tracker operation for sample.bin failed; retry next interval: temporary tracker outage
+Tracker operation for another failed; retry next interval: temporary tracker outage
+.
+----------------------------------------------------------------------
+Ran 21 tests in 1.439s
+
+OK (skipped=1)
