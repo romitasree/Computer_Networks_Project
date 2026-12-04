@@ -4,7 +4,7 @@ import sys
 import time
 from pathlib import Path
 
-# Take in and parsed cmdline args
+# Define and parse cmdline args
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Cross-platform starter script for the P2P tracker server.")
     parser.add_argument("--port", type=int, default=3490, help="Tracker server listening port")
@@ -27,7 +27,7 @@ def main() -> int:
         print(f"Error: tracker script not found at {tracker_script}", file=sys.stderr)
         return 1
 
-    # If everything is good, create the necessary directories
+    # If everything is good, create the directories and tracker .sconfig file
     torrents_dir.mkdir(parents=True, exist_ok=True)
     config_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.write_text(
