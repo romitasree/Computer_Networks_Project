@@ -62,7 +62,7 @@ that body describes the shared file and is checked separately after download.
 ```python
 from peer_download import DownloadConfig, Downloader, FileInfo
 
-def download_file(filename, uploader):
+def download_file(filename, uploader, peer_id=None):
     """Download on a peer with an already running PeerUploader."""
     tracker_client = uploader.tracker
     info = FileInfo.from_tracker(tracker_client.get_tracker(filename))
@@ -70,7 +70,7 @@ def download_file(filename, uploader):
         info,
         shared_dir=uploader.shared_dir,
         cache_dir=tracker_client.cache_dir,
-        config=DownloadConfig(refresh_interval=uploader.refresh_seconds),
+        config=DownloadConfig(refresh_interval=uploader.refresh_seconds, peer_id=peer_id),
         refresh_tracker=uploader.refresh_tracker,
         report_segment=uploader.report_segment,
     )
@@ -180,12 +180,28 @@ both tracker callbacks and apply its `clientThreadConfig.cfg` update interval
 to `DownloadConfig.refresh_interval`. Person 4 retains ownership of the
 assignment's peer configuration files.
 
+Set `peer_id` in each peer's downloader JSON to its assigned label, such as
+`"Peer5"`. The standalone CLI reads it automatically. Integrated callers pass
+the label through `DownloadConfig(peer_id=peer_id, ...)`, as in the example
+above. Labels are local to each downloader, including when multiple peers run
+in one process. Use `logging.basicConfig(level=logging.INFO, format="%(message)s")`
+in the integrated entry point for clean demo output. A successful request prints:
+
+```text
+Peer5: downloading 1024 to 2048 bytes of movie1.avi from 124.24.124.24 6677
+```
+
+Ranges remain start inclusive and end exclusive. Retry, tracker warning, and
+completion messages also carry the label. Omitting `peer_id` preserves the
+existing downloader message text.
+
 The [example JSON](../examples/download_config.json) shows the standalone
 downloader settings:
 
 | Setting | What it controls |
 | --- | --- |
 | `shared_dir`, `cache_dir` | Separate directories for file data and resume/tracker metadata. Use distinct directories for each peer. |
+| `peer_id` | Optional local peer label for download messages, such as `Peer5`. |
 | `segment_size`, `chunk_size` | Bytes saved per checkpoint and the maximum bytes per request. `chunk_size` cannot exceed 1024. |
 | `workers` | Maximum segments fetched concurrently for one file. |
 | `attempts_per_chunk`, `socket_timeout` | Attempts per chunk and the reference transport's socket timeout in seconds. |

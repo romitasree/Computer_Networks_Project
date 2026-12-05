@@ -66,6 +66,23 @@ class DownloadTests(unittest.TestCase):
         self.downloader(info, fetch, config=DownloadConfig(segment_size=2048, workers=1)).download()
         self.assertEqual(calls[:2], [3002, 3001])
 
+    def test_peer_ids_are_local_to_each_downloader(self):
+        first = self.downloader(config=DownloadConfig(peer_id="Peer3"))
+        second = Downloader(self.info, self.root / "peer13" / "shared",
+                            self.root / "peer13" / "cache",
+                            config=DownloadConfig(peer_id="Peer13"), fetch_chunk=self.fetch)
+        # Both instances exist before either logs. Their labels must stay
+        # independent even though their workers use the same module logger.
+        for downloader, label in ((first, "Peer3"), (second, "Peer13")):
+            with self.subTest(peer_id=label):
+                with self.assertLogs("peer_download.downloader", level="INFO") as captured:
+                    path = downloader.download()
+                self.assertEqual(path.read_bytes(), self.data)
+                messages = [record.getMessage() for record in captured.records]
+                self.assertTrue(all(message.startswith(label + ": ") for message in messages))
+                self.assertIn(f"{label}: downloading 0 to 1024 bytes of sample.bin from 127.0.0.1 3001",
+                              messages)
+
     def first_concurrent_requests(self, other_timestamp):
         info = FileInfo(self.info.filename, self.info.filesize, self.info.md5,
                         (self.peer, Peer("127.0.0.1", 3002, 0, len(self.data), other_timestamp)))
@@ -292,7 +309,8 @@ class MetadataTests(unittest.TestCase):
                 FileInfo(name, 0, "a" * 32)
         for options in ({"chunk_size": 1025}, {"workers": 0}, {"segment_size": 0},
                         {"refresh_interval": float("nan")}, {"workers": 1.5},
-                        {"socket_timeout": -1}, {"attempts_per_chunk": 0}):
+                        {"socket_timeout": -1}, {"attempts_per_chunk": 0},
+                        {"peer_id": ""}, {"peer_id": "Peer5\n"}, {"peer_id": 5}):
             with self.subTest(options=options), self.assertRaises(ValueError):
                 DownloadConfig(**options)
         with self.assertRaises(ValueError):

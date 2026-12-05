@@ -1,4 +1,5 @@
 {
+  "peer_id": "Peer1",
   "shared_dir": "../peer1/shared",
   "cache_dir": "../peer1/cache",
   "segment_size": 65536,

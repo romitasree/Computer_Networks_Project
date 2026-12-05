@@ -64,11 +64,15 @@ class IntegrationTests(unittest.TestCase):
                            f"MD5: {hashlib.md5(self.data).hexdigest()}\n"
                            f"{peer.ip}:{peer.port}:0:{len(self.data)}:100\n")
         config = self.root / "config.json"
-        config.write_text(json.dumps({"shared_dir": "shared", "cache_dir": "cache", "segment_size": 2048}))
+        config.write_text(json.dumps({"shared_dir": "shared", "cache_dir": "cache",
+                                      "segment_size": 2048, "peer_id": "Peer13"}))
         env = dict(os.environ, PYTHONPYCACHEPREFIX=str(self.root / "pycache"))
         result = subprocess.run([sys.executable, "-m", "peer_download", "--config", str(config), "--resume-all"],
                                 capture_output=True, text=True, timeout=10, env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"Peer13: downloading 0 to 1024 bytes of file.bin from {peer.ip} {peer.port}",
+                      result.stderr.splitlines())
+        self.assertIn("Peer13: file.bin: download complete (MD5 verified)", result.stderr.splitlines())
         self.assertEqual((self.root / "shared" / "file.bin").read_bytes(), self.data)
         self.assertFalse(tracker.exists())
         again = subprocess.run([sys.executable, "-m", "peer_download", "--config", str(config), "--resume-all"],

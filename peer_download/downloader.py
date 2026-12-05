@@ -42,6 +42,7 @@ class DownloadConfig:
 
     Sizes are in bytes and timeouts are in seconds. A segment is a checkpoint
     unit; a chunk is a single network request within that segment.
+    Set peer_id to the local peer's label, such as "Peer5", for demo messages.
     """
 
     segment_size: int = 65536
@@ -51,6 +52,7 @@ class DownloadConfig:
     socket_timeout: float = 5.0
     refresh_interval: float = 900.0
     max_stalled_refreshes: int = 3
+    peer_id: Optional[str] = None
 
     def __post_init__(self) -> None:
         for name in ("segment_size", "chunk_size", "workers", "attempts_per_chunk", "max_stalled_refreshes"):
@@ -65,6 +67,10 @@ class DownloadConfig:
             raise ValueError("workers cannot exceed 128")
         if any(not math.isfinite(v) or v <= 0 for v in (self.socket_timeout, self.refresh_interval)):
             raise ValueError("timeouts and refresh interval must be finite and positive")
+        if self.peer_id is not None:
+            if (not isinstance(self.peer_id, str) or not self.peer_id
+                    or any(character.isspace() for character in self.peer_id)):
+                raise ValueError("peer_id must be a non-empty string without whitespace")
 
 
 def _digest(path: Path, algorithm: str = "md5") -> str:
@@ -96,6 +102,9 @@ class Downloader:
     ) -> None:
         self.info = info
         self.config = config or DownloadConfig()
+        # Keep the label on this instance so concurrent peers cannot relabel
+        # one another's worker messages through shared logging configuration.
+        self._log_prefix = f"{self.config.peer_id}: " if self.config.peer_id else ""
         self.shared_dir = Path(shared_dir)
         self.cache_dir = Path(cache_dir)
         self.fetch_chunk = fetch_chunk or TCPChunkClient(self.config.socket_timeout)
@@ -203,8 +212,8 @@ class Downloader:
             try:
                 self.report_segment(self.info.filename, start, end)
             except Exception:
-                LOG.warning("tracker update failed for %s bytes %d:%d; retry at next interval",
-                            self.info.filename, start, end, exc_info=True)
+                LOG.warning("%stracker update failed for %s bytes %d:%d; retry at next interval",
+                            self._log_prefix, self.info.filename, start, end, exc_info=True)
 
     def _advertise_completed(self) -> None:
         """Replay completed segments on resume and during tracker refreshes."""
@@ -217,7 +226,8 @@ class Downloader:
             try:
                 updated = self.refresh_tracker(self.info.filename)
             except Exception:
-                LOG.warning("tracker refresh failed; retaining current peers", exc_info=True)
+                LOG.warning("%stracker refresh failed; retaining current peers",
+                            self._log_prefix, exc_info=True)
             else:
                 if not isinstance(updated, FileInfo) or updated.identity != self.info.identity:
                     raise DownloadError("tracker refresh changed file identity")
@@ -269,14 +279,20 @@ class Downloader:
                     data = self.fetch_chunk(peer, self.info.filename, position, chunk_end)
                     if not isinstance(data, bytes) or len(data) != chunk_end - position:
                         raise OSError("peer returned an incomplete or invalid chunk")
-                    LOG.info("%s: downloaded bytes %d:%d from %s:%d", self.info.filename,
-                             position, chunk_end, peer.ip, peer.port)
+                    if self.config.peer_id:
+                        LOG.info("%sdownloading %d to %d bytes of %s from %s %d",
+                                 self._log_prefix, position, chunk_end,
+                                 self.info.filename, peer.ip, peer.port)
+                    else:
+                        LOG.info("%s: downloaded bytes %d:%d from %s:%d", self.info.filename,
+                                 position, chunk_end, peer.ip, peer.port)
                     result.extend(data)
                     break
                 except OSError as exc:
                     last_error = exc
                     excluded.add(peer.endpoint)
-                    LOG.warning("%s: failed bytes %d:%d from %s:%d: %s", self.info.filename,
+                    LOG.warning("%s%s: failed bytes %d:%d from %s:%d: %s",
+                                self._log_prefix, self.info.filename,
                                 position, chunk_end, peer.ip, peer.port, exc)
                 finally:
                     with self._lock:
@@ -388,7 +404,8 @@ class Downloader:
                     raise IntegrityError("MD5 mismatch; all segments marked missing for the next attempt")
                 os.replace(self.part_path, self.path)
                 self._cleanup()
-                LOG.info("%s: download complete (MD5 verified)", self.info.filename)
+                LOG.info("%s%s: download complete (MD5 verified)",
+                         self._log_prefix, self.info.filename)
                 return self.path
         finally:
             self._running.release()

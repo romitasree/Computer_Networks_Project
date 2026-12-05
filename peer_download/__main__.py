@@ -20,7 +20,7 @@ def main() -> int:
     args = parser.parse_args()
     if bool(args.tracker) == args.resume_all:
         parser.error("choose exactly one of --tracker or --resume-all")
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     # Request cooperative shutdown so completed segments stay resumable.
     cancelled = threading.Event()
     signal.signal(signal.SIGINT, lambda *_: cancelled.set())
