@@ -4,9 +4,11 @@ import sys
 import time
 from pathlib import Path
 
+"""!!! ONLY USE THIS SCRIPT IF SCONFIG DOES NOT EXIST, ELSE USE THE TRACKER.PY FILE DIRECTLY !!!"""
+
 # Define and parse cmdline args
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Cross-platform starter script for the P2P tracker server.")
+    parser = argparse.ArgumentParser(description="P2P STARTUP IF SCONFIG DOES NOT EXIST, USE TRACKER/TRACKER.PY OTHERWISE!")
     parser.add_argument("--port", type=int, default=3490, help="Tracker server listening port")
     parser.add_argument("--torrents-dir", default="demo-torrents", help="Directory for the tracker server")
     parser.add_argument("--interval", type=int, default=60, help="Tracker interval setting in seconds")
