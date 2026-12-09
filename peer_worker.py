@@ -87,7 +87,7 @@ def emit_demo(enabled: bool, message: str) -> None:
             print(message, flush=True)
 
 # Properly format the LIST output
-def format_list_log(peer_label: str, items: list[dict]) -> str:
+def format_list_log(items: list[dict]) -> str:
     lines = [
         f"--> REQ LIST",
         f"<-- <REP LIST {len(items)}>",
@@ -100,7 +100,7 @@ def format_list_log(peer_label: str, items: list[dict]) -> str:
     return "\n".join(lines)
 
 # Properly format the GET output
-def format_get_log(peer_label: str, filename: str, track_path: Path) -> str:
+def format_get_log(filename: str, track_path: Path) -> str:
     raw_bytes = track_path.read_bytes()
     if not raw_bytes.endswith(b"\n"):
         raw_bytes += b"\n"
@@ -132,6 +132,7 @@ def main() -> int:
     peer_dir = Path(args.peer_dir).resolve()
     peer_label = args.peer_name or peer_dir.name
 
+    # Nested function to handle the terminating signal
     def _handle_sigterm(signum, frame):
         raise KeyboardInterrupt()
 
@@ -201,7 +202,7 @@ def main() -> int:
                 ip=advertised_ip,
                 port=server.listen_port,
             )
-            # Print createtracker line in demo UI (for quick access but also available in tracker logs)
+            # Print createtracker line in demo UI (for quick access but also available in tracker terminal)
             emit_demo(
                 args.demo_ui,
                 f"{peer_label}: createtracker {shared_file.name} {file_size} "
@@ -221,7 +222,7 @@ def main() -> int:
             tracker_file = tracker.get_tracker(filename)
             if log_transcript:
                 track_cache_path = tracker.cache_dir / (filename + ".track")
-                logging.info("\n%s", format_get_log(peer_label, filename, track_cache_path))
+                logging.info("\n%s", format_get_log(filename, track_cache_path))
             return FileInfo.from_tracker(tracker_file)
 
         def get_info(filename: str) -> FileInfo:
@@ -231,15 +232,6 @@ def main() -> int:
 
         def fetch_chunk_logged(peer, fname: str, start: int, end: int) -> bytes:
             data = base_fetch(peer, fname, start, end)
-            """logging.info(
-                "%s downloading %d to %d bytes of %s from %s %d",
-                peer_label,
-                start,
-                end,
-                fname,
-                peer.ip,
-                peer.port,
-            ) <-- we are commenting this out for now ^-^"""
             return data
 
         dest_dir = run_dir / server.shared_directory
@@ -251,12 +243,12 @@ def main() -> int:
             if args.download_files:
                 list_items = tracker.list_files()
                 emit_demo(args.demo_ui, f"{peer_label}: LIST")
-                logging.info("\n%s", format_list_log(peer_label, list_items))
+                logging.info("\n%s", format_list_log(list_items))
 
             # Download each requested file sequentially into the peer's run output directory
             for filename in args.download_files:
                 # Invoke GET
-                emit_demo(args.demo_ui, f"{peer_label}: GET {filename}")
+                emit_demo(args.demo_ui, f"{peer_label}: GET {filename}.track")
                 logging.info("Starting download for %s", filename)
                 initial_info = fetch_tracker_info(filename, log_transcript=True)
                 downloaded_path = Downloader(

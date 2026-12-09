@@ -1,0 +1,22 @@
+{
+  "tracker_host": "127.0.0.1",
+  "tracker_port": 3490,
+  "peer_host": "127.0.0.1",
+  "refresh": 5,
+  "base_port": 5001,
+  "small_file": "test_files/small.bin",
+  "large_file": "test_files/large.bin",
+  "runtime_dir": "live_demo/peers",
+  "duration": 180.0,
+  "wave2_delay": 30.0,
+  "wave3_delay": 90.0,
+  "stop_seeders_at": 90.0,
+  "download_config": {
+    "segment_size": 8192,
+    "chunk_size": 1024,
+    "workers": 4,
+    "attempts_per_chunk": 3,
+    "socket_timeout": 5.0,
+    "max_stalled_refreshes": 3
+  }
+}
